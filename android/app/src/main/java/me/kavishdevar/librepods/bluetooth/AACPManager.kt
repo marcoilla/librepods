@@ -60,6 +60,22 @@ class AACPManager {
             const val CUSTOM_EQ: Byte = 0x63
         }
 
+        /**
+         * RTBuddy sensor service types (SensorServiceType in rtbuddy.proto on android/rewrite).
+         */
+        @Suppress("unused")
+        object SensorServiceTypes {
+            const val ACTIVITY = 14
+            const val CMA = 15
+            const val DEVMOTION6 = 16
+            const val CMA_COMMAND = 79
+
+            /** Services whose SensorCommand payload is a motion report. */
+            val MOTION_REPORT_SERVICES = setOf(ACTIVITY, CMA, DEVMOTION6)
+        }
+
+        private const val RTBUDDY_SENSOR_DATA_WX_DESCRIPTOR = 0x00100000
+
         private val HEADER_BYTES = byteArrayOf(0x04, 0x00, 0x04, 0x00)
 
         data class ControlCommandStatus(
@@ -484,7 +500,9 @@ class AACPManager {
             }
 
             Opcodes.HEADTRACKING -> {
-                if (packet.size < 70) {
+                // AACP header (6) + RTBuddy header (6) + SensorDataWX; the motion report
+                // itself is validated by HeadTracking.processPacket
+                if (packet.size < 12) {
                     Log.w(
                         TAG, "Received HEADTRACKING packet too short: ${
                         packet.joinToString(" ") {
@@ -717,6 +735,59 @@ class AACPManager {
             0x00
         )
         return opcode + data
+    }
+
+    private var sensorDataSequence = 0
+
+    /**
+     * Builds a SensorDataWX service setting packet that sets the report interval of a sensor
+     * service (interval 0 stops it). Same packet as RTBuddyManager.setSensorServiceReportInterval
+     * on the android/rewrite branch; the protobuf is encoded by hand.
+     */
+    fun createSensorServiceIntervalPacket(service: Int, intervalUs: Int): ByteArray {
+        val configuration = byteArrayOf(
+            0x01,
+            intervalUs.toByte(),
+            (intervalUs shr 8).toByte(),
+            (intervalUs shr 16).toByte(),
+            (intervalUs shr 24).toByte()
+        )
+        // SensorServiceSetting { service = 1; setting = 2; configuration = 3 }
+        val serviceSetting = byteArrayOf(0x08) + encodeVarint(service) +
+            byteArrayOf(0x10, 0x02) +
+            byteArrayOf(0x1A) + encodeVarint(configuration.size) + configuration
+
+        val sequence = sensorDataSequence
+        sensorDataSequence = (sensorDataSequence + 1) and 0x7FFFFFFF
+        // SensorDataWX { seq = 1; service_settings = 8 }
+        val sensorData = (if (sequence != 0) byteArrayOf(0x08) + encodeVarint(sequence) else byteArrayOf()) +
+            byteArrayOf(0x42) + encodeVarint(serviceSetting.size) + serviceSetting
+
+        val descriptor = RTBUDDY_SENSOR_DATA_WX_DESCRIPTOR
+        return byteArrayOf(
+            Opcodes.HEADTRACKING, 0x00,
+            descriptor.toByte(),
+            (descriptor shr 8).toByte(),
+            (descriptor shr 16).toByte(),
+            (descriptor shr 24).toByte(),
+            (sensorData.size and 0xFF).toByte(),
+            ((sensorData.size shr 8) and 0xFF).toByte()
+        ) + sensorData
+    }
+
+    fun sendSensorServiceInterval(service: Int, intervalUs: Int): Boolean {
+        return sendDataPacket(createSensorServiceIntervalPacket(service, intervalUs))
+    }
+
+    private fun encodeVarint(value: Int): ByteArray {
+        val out = ArrayList<Byte>()
+        var v = value.toLong() and 0xFFFFFFFFL
+        while (v >= 0x80) {
+            out.add(((v and 0x7F) or 0x80).toByte())
+            v = v ushr 7
+        }
+        out.add(v.toByte())
+        return out.toByteArray()
     }
 
     fun sendStopHeadTracking(): Boolean {

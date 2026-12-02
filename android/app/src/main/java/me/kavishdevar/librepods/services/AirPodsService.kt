@@ -90,6 +90,8 @@ import me.kavishdevar.librepods.bluetooth.ATTManagerv2
 import me.kavishdevar.librepods.bluetooth.BLEManager
 import me.kavishdevar.librepods.bluetooth.BluetoothConnectionManager
 import me.kavishdevar.librepods.bluetooth.createBluetoothSocket
+import me.kavishdevar.librepods.data.AirPods5
+import me.kavishdevar.librepods.data.AirPods5WCC
 import me.kavishdevar.librepods.data.AirPodsInstance
 import me.kavishdevar.librepods.data.AirPodsModels
 import me.kavishdevar.librepods.data.AirPodsNotifications
@@ -128,8 +130,6 @@ import me.kavishdevar.librepods.utils.SystemApisUtils.METADATA_UNTETHERED_RIGHT_
 import me.kavishdevar.librepods.utils.SystemApisUtils.METADATA_UNTETHERED_RIGHT_CHARGING
 import me.kavishdevar.librepods.utils.SystemApisUtils.METADATA_UNTETHERED_RIGHT_ICON
 import me.kavishdevar.librepods.utils.SystemApisUtils.METADATA_UNTETHERED_RIGHT_LOW_BATTERY_THRESHOLD
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration.Companion.milliseconds
@@ -239,6 +239,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         init {
             System.loadLibrary("bluetooth_socket")
         }
+
+        /** Motion report interval requested from the AirPods (40 ms, same as android/rewrite). */
+        private const val HEAD_TRACKING_INTERVAL_US = 40_000
     }
 
     private val bleStatusListener = object : BLEManager.AirPodsStatusListener {
@@ -1075,8 +1078,12 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             @SuppressLint("NewApi")
             override fun onHeadTrackingReceived(headTracking: ByteArray) {
                 if (isHeadTrackingActive) {
-                    HeadTracking.processPacket(headTracking)
-                    processHeadTrackingData(headTracking)
+                    val report = HeadTracking.processPacket(headTracking) ?: return
+                    try {
+                        gestureDetector?.processMotionReport(report)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "gesture detector on ${report.toDebugString()}: ${e.message}")
+                    }
                 }
             }
 
@@ -2194,17 +2201,6 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
-    fun processHeadTrackingData(data: ByteArray) {
-        val horizontal = ByteBuffer.wrap(data, 51, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
-        val vertical = ByteBuffer.wrap(data, 53, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt()
-        try {
-            gestureDetector?.processHeadOrientation(horizontal, vertical)
-        } catch (e: Exception) {
-            Log.w(TAG, "gesture detector on ${data.toHexString()}: ${e.message}")
-        }
-    }
-
     private lateinit var connectionReceiver: BroadcastReceiver
 
     private fun resToUri(resId: Int): Uri? {
@@ -3155,18 +3151,35 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         } else {
             Log.w(TAG, "Will not be taking over for head tracking, might not work.")
         }
-        if (useAlternatePackets) {
+        HeadTracking.reset()
+        if (usesCmaHeadTracking()) {
+            // AirPods 5 stream motion reports only after a CMA command (as on android/rewrite)
+            Log.d(TAG, "Starting head tracking with CMA_COMMAND")
+            aacpManager.sendSensorServiceInterval(
+                AACPManager.Companion.SensorServiceTypes.CMA_COMMAND,
+                HEAD_TRACKING_INTERVAL_US
+            )
+        } else if (useAlternatePackets) {
             aacpManager.sendDataPacket(aacpManager.createAlternateStartHeadTrackingPacket())
         } else {
             aacpManager.sendStartHeadTracking()
         }
-        HeadTracking.reset()
+    }
+
+    private fun usesCmaHeadTracking(): Boolean {
+        val model = airpodsInstance?.model
+        return model is AirPods5 || model is AirPods5WCC
     }
 
     fun stopHeadTracking() {
         val useAlternatePackets =
             sharedPreferences.getBoolean("use_alternate_head_tracking_packets", true)
-        if (useAlternatePackets) {
+        if (usesCmaHeadTracking()) {
+            aacpManager.sendSensorServiceInterval(
+                AACPManager.Companion.SensorServiceTypes.DEVMOTION6,
+                0
+            )
+        } else if (useAlternatePackets) {
             aacpManager.sendDataPacket(aacpManager.createAlternateStopHeadTrackingPacket())
         } else {
             aacpManager.sendStopHeadTracking()

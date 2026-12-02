@@ -246,6 +246,7 @@ class AirPodsNotifications {
 }
 
 fun isHeadTrackingData(data: ByteArray): Boolean {
+    // motion reports are SensorDataWX RTBuddy packets carrying a ~56 byte payload
     if (data.size <= 60) return false
 
     val prefixPattern = byteArrayOf(
@@ -256,10 +257,6 @@ fun isHeadTrackingData(data: ByteArray): Boolean {
     for (i in prefixPattern.indices) {
         if (data[i] != prefixPattern[i]) return false
     }
-
-    if (data[10] != 0x44.toByte() && data[10] != 0x45.toByte()) return false
-
-    if (data[11] != 0x00.toByte()) return false
 
     return true
 }
