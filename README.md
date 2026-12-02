@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This is an unofficial fork** of [LibrePods](https://github.com/librepods-org/librepods), maintained by [@marcoilla](https://github.com/marcoilla). It is not affiliated with or endorsed by the official LibrePods project. See [About this fork](#about-this-fork) for what changed.
+
 > [!WARNING]
 > librepods.org is not an official website of the LibrePods project. It inaccurately claims to be the official website of the project by claiming copyrights and using the LibrePods logo in the footer. And at the same time, they say that the project is not affiliated with the LibrePods project or its developers.
 > 
@@ -26,6 +29,25 @@
   <img src="https://img.shields.io/discord/1441416992027574375?logoColor=white&color=5865F2&label=Discord" />
 </a>
 </div>
+
+# About this fork
+
+This fork is based on the `main` branch of LibrePods (Android app 1.0.4) and brings over some features of the `android/rewrite` branch, which works better on newer AirPods but isn't stable yet, while keeping the stability of `main`. It was developed and tested on a Samsung Galaxy A54 (One UI) with AirPods 5.
+
+## Changes
+
+- **Head gestures on AirPods 5** – head tracking is started with the sensor service used by `android/rewrite` (`CMA_COMMAND`), motion reports are parsed properly (`SensorDataWX`, legacy and compact report layouts), and the gesture detector from `android/rewrite` is used. Nod/shake axes are derived from gravity, so "no" is no longer detected as "yes" on AirPods 5.
+- **Adaptive mode strength** – the listening mode selector lets you set how much of the surroundings you hear in Adaptive mode (`AUTO_ANC_STRENGTH`). Material design: the Adaptive button expands into a rounded slider and Off is hidden; Apple design: Liquid Glass selector from `android/rewrite`.
+- **Home screen widgets** – no longer cut off: responsive layouts with a compact variant, labels that shrink instead of being cut, buttons concentric with the widget shape, accent color for the selected mode, rounded battery rings and monochrome icons of the connected AirPods model (icons from `android/rewrite`). Fixed the listening mode buttons not responding after the widget was refreshed.
+- **Notification icon** – the status bar icon matches the connected AirPods model and is refreshed when the model is detected.
+- **Use system colors** – new setting that applies the wallpaper color palette (Material You / One UI) to the app and the widgets.
+- **Case battery** – when the AirPods don't know the case level (buds out of the case, case closed), the last known level is shown dimmed instead of 0%.
+
+These changes were made with the help of an AI coding assistant (Claude Code).
+
+## Installing
+
+Releases of this fork are signed with a different key than the official app and use the same package name, so the official LibrePods app has to be uninstalled first (settings and widgets are lost).
 
 # What is LibrePods?
 
