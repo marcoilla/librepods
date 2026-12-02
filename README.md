@@ -43,8 +43,6 @@ This fork is based on the `main` branch of LibrePods (Android app 1.0.4) and bri
 - **Use system colors** – new setting that applies the wallpaper color palette (Material You / One UI) to the app and the widgets.
 - **Case battery** – when the AirPods don't know the case level (buds out of the case, case closed), the last known level is shown dimmed instead of 0%.
 
-These changes were made with the help of an AI coding assistant (Claude Code).
-
 ## Installing
 
 Releases of this fork are signed with a different key than the official app and use the same package name, so the official LibrePods app has to be uninstalled first (settings and widgets are lost).
