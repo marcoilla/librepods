@@ -364,6 +364,14 @@ fun AirPodsSettingsScreen(
                                 AACPManager.Companion.ControlCommandIdentifiers.LISTENING_MODE, it
                             )
                         },
+                        adaptiveStrength = state.controlStates[AACPManager.Companion.ControlCommandIdentifiers.AUTO_ANC_STRENGTH]?.getOrNull(
+                            0
+                        )?.toInt() ?: 50,
+                        onAdaptiveStrengthChanged = {
+                            setControlCommandInt(
+                                AACPManager.Companion.ControlCommandIdentifiers.AUTO_ANC_STRENGTH, it
+                            )
+                        },
                     )
                 }
             }
