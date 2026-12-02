@@ -209,4 +209,6 @@
         <string name="listening_mode_transparency_description">Lascia entrare i suoni esterni</string>
         <string name="listening_mode_adaptive_description">Regola dinamicamente il rumore esterno</string>
         <string name="listening_mode_noise_cancellation_description">Blocca i suoni esterni</string>
-    </resources>
+        <string name="use_system_colors">Usa i colori del sistema</string>
+    <string name="use_system_colors_description">Usa la tavolozza di colori dello sfondo (tema di Android) nell'app e nei widget.</string>
+</resources>

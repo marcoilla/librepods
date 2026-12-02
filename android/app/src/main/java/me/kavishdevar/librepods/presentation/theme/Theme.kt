@@ -18,6 +18,7 @@
 
 package me.kavishdevar.librepods.presentation.theme
 
+import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -58,19 +59,75 @@ private val AppleLightColorScheme = lightColorScheme(
     onPrimary = Color(0xFFFFFFFF)
 )
 
+/**
+ * Accent colors from the system palette (Material You / One UI "Color palette", taken from the
+ * wallpaper). On Android 14+ the dynamic color schemes of Compose are built from the
+ * system_primary_* tokens, which some vendors (e.g. Samsung) don't derive from the wallpaper
+ * palette, so the accent roles are taken directly from the system_accent1/2/3 tonal palettes.
+ */
+private fun ColorScheme.withSystemAccents(context: Context, darkTheme: Boolean, apple: Boolean): ColorScheme {
+    fun c(id: Int) = Color(context.getColor(id))
+    if (apple) {
+        // Apple design: only the vivid accent changes, the neutral surfaces stay the same
+        val accent = c(if (darkTheme) android.R.color.system_accent1_300 else android.R.color.system_accent1_600)
+        return copy(
+            primary = accent,
+            onSecondaryContainer = accent,
+            secondaryContainer = c(if (darkTheme) android.R.color.system_accent1_700 else android.R.color.system_accent1_200),
+        )
+    }
+    return if (darkTheme) copy(
+        primary = c(android.R.color.system_accent1_200),
+        onPrimary = c(android.R.color.system_accent1_800),
+        primaryContainer = c(android.R.color.system_accent1_700),
+        onPrimaryContainer = c(android.R.color.system_accent1_100),
+        inversePrimary = c(android.R.color.system_accent1_600),
+        secondary = c(android.R.color.system_accent2_200),
+        onSecondary = c(android.R.color.system_accent2_800),
+        secondaryContainer = c(android.R.color.system_accent2_700),
+        onSecondaryContainer = c(android.R.color.system_accent2_100),
+        tertiary = c(android.R.color.system_accent3_200),
+        onTertiary = c(android.R.color.system_accent3_800),
+        tertiaryContainer = c(android.R.color.system_accent3_700),
+        onTertiaryContainer = c(android.R.color.system_accent3_100),
+        surfaceTint = c(android.R.color.system_accent1_200),
+    ) else copy(
+        primary = c(android.R.color.system_accent1_600),
+        onPrimary = c(android.R.color.system_accent1_0),
+        primaryContainer = c(android.R.color.system_accent1_100),
+        onPrimaryContainer = c(android.R.color.system_accent1_900),
+        inversePrimary = c(android.R.color.system_accent1_200),
+        secondary = c(android.R.color.system_accent2_600),
+        onSecondary = c(android.R.color.system_accent2_0),
+        secondaryContainer = c(android.R.color.system_accent2_100),
+        onSecondaryContainer = c(android.R.color.system_accent2_900),
+        tertiary = c(android.R.color.system_accent3_600),
+        onTertiary = c(android.R.color.system_accent3_0),
+        tertiaryContainer = c(android.R.color.system_accent3_100),
+        onTertiaryContainer = c(android.R.color.system_accent3_900),
+        surfaceTint = c(android.R.color.system_accent1_600),
+    )
+}
+
 @Composable
 fun LibrePodsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     m3eEnabled: Boolean = false,
+    useSystemColors: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val context = LocalContext.current
+    val baseColorScheme = when {
         m3eEnabled -> {
-            val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> AppleDarkColorScheme
         else -> AppleLightColorScheme
+    }
+    val colorScheme = if (useSystemColors) {
+        baseColorScheme.withSystemAccents(context, darkTheme, apple = !m3eEnabled)
+    } else {
+        baseColorScheme
     }
 
     CompositionLocalProvider(

@@ -108,6 +108,7 @@ import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.PopupWindow
 import me.kavishdevar.librepods.presentation.widgets.BatteryWidget
 import me.kavishdevar.librepods.presentation.widgets.NoiseControlWidget
+import me.kavishdevar.librepods.utils.BatteryRing
 import me.kavishdevar.librepods.utils.GestureDetector
 import me.kavishdevar.librepods.utils.HeadTracking
 import me.kavishdevar.librepods.utils.MediaController
@@ -157,6 +158,11 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     lateinit var aacpManager: AACPManager
     lateinit var attManager: ATTManagerv2
     var airpodsInstance: AirPodsInstance? = null
+        set(value) {
+            val modelChanged = field?.model?.javaClass != value?.model?.javaClass
+            field = value
+            if (modelChanged) onModelChanged()
+        }
     var cameraActive = false
     private var disconnectedBecauseReversed = false
     private var otherDeviceTookOver = false
@@ -240,6 +246,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             System.loadLibrary("bluetooth_socket")
         }
 
+        /** Battery widget text color for components whose current level is unknown. */
+        private const val DIMMED_WIDGET_TEXT_COLOR = 0x73FFFFFF
+
         /** Motion report interval requested from the AirPods (40 ms, same as android/rewrite). */
         private const val HEAD_TRACKING_INTERVAL_US = 40_000
     }
@@ -262,9 +271,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             }
             Log.d(TAG, "Device status changed")
             if (BluetoothConnectionManager.aacpSocket?.isConnected == true) return
-            val leftLevel = bleManager.getMostRecentStatus()?.leftBattery ?: 0
-            val rightLevel = bleManager.getMostRecentStatus()?.rightBattery ?: 0
-            val caseLevel = bleManager.getMostRecentStatus()?.caseBattery ?: 0
+            val leftLevel = bleManager.getMostRecentStatus()?.leftBattery
+            val rightLevel = bleManager.getMostRecentStatus()?.rightBattery
+            val caseLevel = bleManager.getMostRecentStatus()?.caseBattery
             val leftCharging = bleManager.getMostRecentStatus()?.isLeftCharging
             val rightCharging = bleManager.getMostRecentStatus()?.isRightCharging
             val caseCharging = bleManager.getMostRecentStatus()?.isCaseCharging
@@ -295,9 +304,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
                         ?: "AirPods"
                 )
                 if (BluetoothConnectionManager.aacpSocket?.isConnected == true) return
-                val leftLevel = bleManager.getMostRecentStatus()?.leftBattery ?: 0
-                val rightLevel = bleManager.getMostRecentStatus()?.rightBattery ?: 0
-                val caseLevel = bleManager.getMostRecentStatus()?.caseBattery ?: 0
+                val leftLevel = bleManager.getMostRecentStatus()?.leftBattery
+                val rightLevel = bleManager.getMostRecentStatus()?.rightBattery
+                val caseLevel = bleManager.getMostRecentStatus()?.caseBattery
                 val leftCharging = bleManager.getMostRecentStatus()?.isLeftCharging
                 val rightCharging = bleManager.getMostRecentStatus()?.isRightCharging
                 val caseCharging = bleManager.getMostRecentStatus()?.isCaseCharging
@@ -329,9 +338,9 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
         override fun onBatteryChanged(device: BLEManager.AirPodsStatus) {
             if (BluetoothConnectionManager.aacpSocket?.isConnected == true) return
-            val leftLevel = bleManager.getMostRecentStatus()?.leftBattery ?: 0
-            val rightLevel = bleManager.getMostRecentStatus()?.rightBattery ?: 0
-            val caseLevel = bleManager.getMostRecentStatus()?.caseBattery ?: 0
+            val leftLevel = bleManager.getMostRecentStatus()?.leftBattery
+            val rightLevel = bleManager.getMostRecentStatus()?.rightBattery
+            val caseLevel = bleManager.getMostRecentStatus()?.caseBattery
             val leftCharging = bleManager.getMostRecentStatus()?.isLeftCharging
             val rightCharging = bleManager.getMostRecentStatus()?.isRightCharging
             val caseCharging = bleManager.getMostRecentStatus()?.isCaseCharging
@@ -1472,6 +1481,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         if (preferences == null || key == null) return
 
         when (key) {
+            "use_system_colors" -> updateNoiseControlWidget()
             "name" -> config.deviceName = preferences.getString(key, "AirPods") ?: "AirPods"
             "mac_address" -> macAddress = preferences.getString(key, "") ?: ""
             "automatic_ear_detection" -> config.earDetectionEnabled =
@@ -1739,6 +1749,40 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
+    private fun buildBackgroundServiceNotification(): Notification {
+        val notificationSettingsIntent =
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                putExtra(Settings.EXTRA_CHANNEL_ID, "background_service_status")
+            }
+        val pendingIntentNotifDisable = PendingIntent.getActivity(
+            this,
+            0,
+            notificationSettingsIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(this, "background_service_status")
+            .setSmallIcon(notificationIconRes()).setContentTitle("Background Service Running")
+            .setContentText("Useless notification, disable it by clicking on it.")
+            .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
+    }
+
+    /**
+     * Called when the connected AirPods model becomes known (or changes): the notifications and
+     * the battery widget use icons of the model, so refresh the ones already shown.
+     */
+    private fun onModelChanged() {
+        try {
+            getSystemService(NotificationManager::class.java)
+                .notify(1, buildBackgroundServiceNotification())
+            updateBatteryWidget()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to refresh notification and widget for the new model: ${e.message}")
+        }
+    }
+
     fun startForegroundNotification() {
         val disconnectedNotificationChannel = NotificationChannel(
             "background_service_status",
@@ -1768,23 +1812,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         notificationManager.createNotificationChannel(connectedNotificationChannel)
         notificationManager.createNotificationChannel(socketFailureChannel)
 
-        val notificationSettingsIntent =
-            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                putExtra(Settings.EXTRA_CHANNEL_ID, "background_service_status")
-            }
-        val pendingIntentNotifDisable = PendingIntent.getActivity(
-            this,
-            0,
-            notificationSettingsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(this, "background_service_status")
-            .setSmallIcon(R.drawable.airpods).setContentTitle("Background Service Running")
-            .setContentText("Useless notification, disable it by clicking on it.")
-            .setContentIntent(pendingIntentNotifDisable).setCategory(Notification.CATEGORY_SERVICE)
-            .setPriority(NotificationCompat.PRIORITY_LOW).setOngoing(true).build()
+        val notification = buildBackgroundServiceNotification()
 
         try {
             startForeground(1, notification)
@@ -1815,7 +1843,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         )
 
         val notification = NotificationCompat.Builder(this, "socket_connection_failure")
-            .setSmallIcon(R.drawable.airpods).setContentTitle("AirPods Connection Issue")
+            .setSmallIcon(notificationIconRes()).setContentTitle("AirPods Connection Issue")
             .setContentText("Unable to connect to AirPods over L2CAP").setStyle(
                 NotificationCompat.BigTextStyle().bigText(
                     "Your AirPods are connected via Bluetooth, but LibrePods couldn't connect to AirPods using L2CAP. Error: $errorMessage"
@@ -1905,7 +1933,18 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         val componentName = ComponentName(this, BatteryWidget::class.java)
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
 
-        val remoteViews = RemoteViews(packageName, R.layout.battery_widget).also { it ->
+        val model = airpodsInstance?.model
+        val remoteViews = BatteryWidget.buildViews(this) { it, compact ->
+            val ringSize = if (compact) BatteryWidget.COMPACT_RING_SIZE_DP else BatteryWidget.RING_SIZE_DP
+            val ringStroke = if (compact) BatteryWidget.COMPACT_RING_STROKE_DP else BatteryWidget.RING_STROKE_DP
+            fun ring(level: Int?, dimmed: Boolean = false) = BatteryRing.render(this, level, ringSize, ringStroke, dimmed)
+
+            // monochrome icons of the connected model (AirPods Pro icons when unknown)
+            if (model != null) {
+                it.setImageViewResource(R.id.left_device_icon, model.leftIconRes)
+                it.setImageViewResource(R.id.right_device_icon, model.rightIconRes)
+                it.setImageViewResource(R.id.case_device_icon, model.caseIconRes)
+            }
             val openActivityIntent = PendingIntent.getActivity(
                 this,
                 0,
@@ -1921,38 +1960,30 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             val caseBattery =
                 batteryNotification.getBattery().find { it.component == BatteryComponent.CASE }
 
-            it.setTextViewText(R.id.left_battery_widget, leftBattery?.let {
-                "${it.level}%"
-            } ?: "")
-            it.setProgressBar(
-                R.id.left_battery_progress, 100, leftBattery?.level ?: 0, false
-            )
-            it.setViewVisibility(
-                R.id.left_charging_icon,
-                if (leftBattery?.status == BatteryStatus.CHARGING || leftBattery?.status == BatteryStatus.OPTIMIZED_CHARGING) View.VISIBLE else View.GONE
-            )
-
-            it.setTextViewText(R.id.right_battery_widget, rightBattery?.let {
-                "${it.level}%"
-            } ?: "")
-            it.setProgressBar(
-                R.id.right_battery_progress, 100, rightBattery?.level ?: 0, false
-            )
-            it.setViewVisibility(
-                R.id.right_charging_icon,
-                if (rightBattery?.status == BatteryStatus.CHARGING || rightBattery?.status == BatteryStatus.OPTIMIZED_CHARGING ) View.VISIBLE else View.GONE
-            )
-
-            it.setTextViewText(R.id.case_battery_widget, caseBattery?.let {
-                "${it.level}%"
-            } ?: "")
-            it.setProgressBar(
-                R.id.case_battery_progress, 100, caseBattery?.level ?: 0, false
-            )
-            it.setViewVisibility(
-                R.id.case_charging_icon,
-                if (caseBattery?.status == BatteryStatus.CHARGING || caseBattery?.status == BatteryStatus.OPTIMIZED_CHARGING ) View.VISIBLE else View.GONE
-            )
+            // a component whose level the AirPods don't know right now (e.g. the case while the
+            // buds are out of it) is shown with its last known level, dimmed; "–" if never known
+            fun showComponent(battery: Battery?, textId: Int, ringId: Int, iconId: Int, chargingId: Int) {
+                val unknown = battery == null || battery.status == BatteryStatus.DISCONNECTED
+                val level = battery?.level ?: 0
+                it.setTextViewText(
+                    textId,
+                    when {
+                        battery == null -> ""
+                        unknown && level <= 0 -> "–"
+                        else -> "$level%"
+                    }
+                )
+                it.setTextColor(textId, if (unknown) DIMMED_WIDGET_TEXT_COLOR else Color.WHITE)
+                it.setImageViewBitmap(ringId, ring(level, unknown))
+                it.setInt(iconId, "setImageAlpha", if (unknown) 110 else 255)
+                it.setViewVisibility(
+                    chargingId,
+                    if (battery?.status == BatteryStatus.CHARGING || battery?.status == BatteryStatus.OPTIMIZED_CHARGING) View.VISIBLE else View.GONE
+                )
+            }
+            showComponent(leftBattery, R.id.left_battery_widget, R.id.left_battery_ring, R.id.left_device_icon, R.id.left_charging_icon)
+            showComponent(rightBattery, R.id.right_battery_widget, R.id.right_battery_ring, R.id.right_device_icon, R.id.right_charging_icon)
+            showComponent(caseBattery, R.id.case_battery_widget, R.id.case_battery_ring, R.id.case_device_icon, R.id.case_charging_icon)
 
             it.setViewVisibility(
                 R.id.phone_battery_widget_container,
@@ -1970,9 +2001,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
                 it.setViewVisibility(
                     R.id.phone_charging_icon, if (charging) View.VISIBLE else View.GONE
                 )
-                it.setProgressBar(
-                    R.id.phone_battery_progress, 100, batteryLevel, false
-                )
+                it.setImageViewBitmap(R.id.phone_battery_ring, ring(batteryLevel))
             }
         }
         appWidgetManager.updateAppWidget(widgetIds, remoteViews)
@@ -1987,55 +2016,76 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         sendBatteryNotification()
     }
 
+    /**
+     * Status bar icon: both buds of the connected model (e.g. AirPods 4/5 without ear tips),
+     * or the generic AirPods icon while the model is unknown.
+     */
+    private fun notificationIconRes(): Int = airpodsInstance?.model?.budsIconRes ?: R.drawable.airpods
+
     fun updateNoiseControlWidget() {
         val appWidgetManager = AppWidgetManager.getInstance(this)
         val componentName = ComponentName(this, NoiseControlWidget::class.java)
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
-        val remoteViews = RemoteViews(packageName, R.layout.listening_mode_widget).also { it ->
+        val remoteViews = NoiseControlWidget.buildViews(this) { it, _ ->
             val ancStatus = ancNotification.status
             val allowOffModeValue =
                 aacpManager.controlCommandStatusList.find { it.identifier == AACPManager.Companion.ControlCommandIdentifiers.ALLOW_OFF_OPTION }
             val allowOffMode =
                 allowOffModeValue?.value?.takeIf { it.isNotEmpty() }?.get(0) == 0x01.toByte() || sharedPreferences.getBoolean("off_listening_mode", true)
+            // "Use system colors": the selected button follows the wallpaper palette
+            val useSystemColors = sharedPreferences.getBoolean("use_system_colors", false)
+            val checkedStart = if (useSystemColors) R.drawable.widget_button_checked_palette_shape_start else R.drawable.widget_button_checked_shape_start
+            val checkedMiddle = if (useSystemColors) R.drawable.widget_button_checked_palette_shape_middle else R.drawable.widget_button_checked_shape_middle
+            val checkedEnd = if (useSystemColors) R.drawable.widget_button_checked_palette_shape_end else R.drawable.widget_button_checked_shape_end
             it.setInt(
                 R.id.widget_off_button,
                 "setBackgroundResource",
-                if (ancStatus == 1) R.drawable.widget_button_checked_shape_start else R.drawable.widget_button_shape_start
+                if (ancStatus == 1) checkedStart else R.drawable.widget_button_shape_start
             )
             it.setInt(
                 R.id.widget_transparency_button,
                 "setBackgroundResource",
-                if (ancStatus == 3) (if (allowOffMode) R.drawable.widget_button_checked_shape_middle else R.drawable.widget_button_checked_shape_start) else (if (allowOffMode) R.drawable.widget_button_shape_middle else R.drawable.widget_button_shape_start)
+                if (ancStatus == 3) (if (allowOffMode) checkedMiddle else checkedStart) else (if (allowOffMode) R.drawable.widget_button_shape_middle else R.drawable.widget_button_shape_start)
             )
             it.setInt(
                 R.id.widget_adaptive_button,
                 "setBackgroundResource",
-                if (ancStatus == 4) R.drawable.widget_button_checked_shape_middle else R.drawable.widget_button_shape_middle
+                if (ancStatus == 4) checkedMiddle else R.drawable.widget_button_shape_middle
             )
             it.setInt(
                 R.id.widget_anc_button,
                 "setBackgroundResource",
-                if (ancStatus == 2) R.drawable.widget_button_checked_shape_end else R.drawable.widget_button_shape_end
+                if (ancStatus == 2) checkedEnd else R.drawable.widget_button_shape_end
             )
+            // selected button: dark icon and label on the accent background
+            val selectedContentColor = getColor(
+                if (!useSystemColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) android.R.color.system_on_primary_dark
+                else android.R.color.system_accent1_800
+            )
+            val defaultContentColor = Color.WHITE
+            listOf(
+                Triple(1, R.id.widget_off_icon, R.id.widget_off_label),
+                Triple(3, R.id.widget_transparency_icon, R.id.widget_transparency_label),
+                Triple(4, R.id.widget_adaptive_icon, R.id.widget_adaptive_label),
+                Triple(2, R.id.widget_anc_icon, R.id.widget_anc_label)
+            ).forEach { (mode, iconId, labelId) ->
+                val color = if (ancStatus == mode) selectedContentColor else defaultContentColor
+                it.setInt(iconId, "setColorFilter", color)
+                it.setTextColor(labelId, color)
+            }
             it.setViewVisibility(
                 R.id.widget_off_button, if (allowOffMode) View.VISIBLE else View.GONE
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                it.setViewLayoutMargin(
-                    R.id.widget_transparency_button,
-                    RemoteViews.MARGIN_START,
-                    if (allowOffMode) 2f else 12f,
-                    TypedValue.COMPLEX_UNIT_DIP
-                )
-            } else {
-                it.setViewPadding(
-                    R.id.widget_transparency_button,
-                    if (allowOffMode) 2.dpToPx() else 12.dpToPx(),
-                    12.dpToPx(),
-                    2.dpToPx(),
-                    12.dpToPx()
-                )
-            }
+            // round the buttons container so its outer corners are concentric with the widget:
+            // the widget background uses the system widget radius and the container has an
+            // 8dp margin (the launcher may override the radius, e.g. on One UI)
+            val widgetRadiusDp = resources.getDimension(android.R.dimen.system_app_widget_background_radius) /
+                resources.displayMetrics.density
+            it.setViewOutlinePreferredRadius(
+                android.R.id.background,
+                (widgetRadiusDp - 8f).coerceAtLeast(4f),
+                TypedValue.COMPLEX_UNIT_DIP
+            )
         }
 
         appWidgetManager.updateAppWidget(widgetIds, remoteViews)
@@ -2061,7 +2111,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         if (BluetoothConnectionManager.aacpSocket?.isConnected == true) {
             val updatedNotificationBuilder =
                 NotificationCompat.Builder(this, "airpods_connection_status")
-                    .setSmallIcon(R.drawable.airpods)
+                    .setSmallIcon(notificationIconRes())
                     .setContentTitle(airpodsName ?: config.deviceName).setContentText(
                         """${
                         batteryList?.find { it.component == BatteryComponent.LEFT }?.let {

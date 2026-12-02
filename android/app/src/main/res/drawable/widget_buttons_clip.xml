@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Transparent outline for the listening mode buttons container. The service replaces the radius
+     at runtime with (widget radius - 8dp margin) so the buttons are concentric with the widget. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <corners android:radius="@android:dimen/system_app_widget_inner_radius" />
+</shape>

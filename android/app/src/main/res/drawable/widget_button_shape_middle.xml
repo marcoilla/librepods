@@ -1,3 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4dp corners: the outer corners of the first and last button are given by the rounded
+     clip of their container (see listening_mode_widget.xml), concentric with the widget -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">

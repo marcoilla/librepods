@@ -193,6 +193,13 @@ fun AppSettingsScreen(
             enabled = state.isPremium
         )
 
+        StyledToggle(
+            label = stringResource(R.string.use_system_colors),
+            description = stringResource(R.string.use_system_colors_description),
+            checked = state.useSystemColors,
+            onCheckedChange = viewModel::setUseSystemColors
+        )
+
         if (state.connectionSuccessful) {
             StyledToggle(
                 title = stringResource(R.string.widget),

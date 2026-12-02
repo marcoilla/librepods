@@ -3,7 +3,8 @@
         <shape android:shape="rectangle">
             <padding android:bottom="0dp" android:left="0dp" android:right="0dp" android:top="0dp" />
             <solid android:color="#222222" />
-            <corners android:radius="32dp" />
+            <!-- same radius as the launcher's widgets, inner elements use the matching inner radius -->
+            <corners android:radius="@android:dimen/system_app_widget_background_radius" />
         </shape>
     </item>
 </layer-list>

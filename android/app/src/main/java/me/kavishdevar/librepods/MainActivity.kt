@@ -82,10 +82,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val sharedPreferences = LocalContext.current.getSharedPreferences("settings", MODE_PRIVATE)
             val m3eEnabled = remember { mutableStateOf(sharedPreferences.getBoolean("m3e_enabled", true)) }
+            val useSystemColors = remember { mutableStateOf(sharedPreferences.getBoolean("use_system_colors", false)) }
 
             val sharedPreferenceChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
                 when (key) {
                     "m3e_enabled" -> m3eEnabled.value = sharedPreferences.getBoolean(key, true)
+                    "use_system_colors" -> useSystemColors.value = sharedPreferences.getBoolean(key, false)
                 }
             }
 
@@ -96,7 +98,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             LibrePodsTheme(
-                m3eEnabled = m3eEnabled.value
+                m3eEnabled = m3eEnabled.value,
+                useSystemColors = useSystemColors.value
             ) {
 //                For demo screenshots
 //                val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)

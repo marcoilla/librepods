@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Converted from CommonIcons.AirPodsPro3Right (android/rewrite, presentation/icons/common/airpods) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="42.094dp"
+    android:height="61.783dp"
+    android:viewportWidth="42.094"
+    android:viewportHeight="61.783">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.85"
+        android:pathData="M28.47 55.03c0 2.5 -1.63 3.78 -4.06 3.78h-2.78c-2.44 0 -4.1 -1.09 -4.1 -3.78V37.51a32 32 0 0 0 10.94 -3.23ZM38.9 15.66c0 6.52 -4.93 12.97 -13.8 16.25a15 15 0 0 0 1.67 -7.28c0 -7 -6.5 -14.85 -15.06 -14.85q-0.15 0 -0.3 0.02C16.05 4.86 21.59 2.97 26.09 3c7.2 0.06 12.82 5.38 12.82 12.66m-8.7 -6.63L29 9.88a2.25 2.25 0 0 0 -0.47 3.25c0.66 1.03 2.1 1.21 3.19 0.46l1.19 -0.84a2.17 2.17 0 0 0 0.53 -3.12c-0.78 -1.07 -2.13 -1.38 -3.22 -0.6" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.425"
+        android:pathData="M14.84 34.69c5.13 0 8.94 -3.25 8.94 -10.06c0 -5.47 -5.28 -11.82 -12.06 -11.82c-5.38 0 -8.69 4.85 -8.69 9.5c0 6.28 5.5 12.38 11.81 12.38m-2.15 -6.4c-2.19 0 -4.56 -3.2 -4.56 -5.26c0 -1.4 0.62 -1.84 1.4 -1.84c1.97 0 4.28 3.19 4.31 5.37c0.04 1.28 -0.34 1.72 -1.15 1.72" />
+</vector>

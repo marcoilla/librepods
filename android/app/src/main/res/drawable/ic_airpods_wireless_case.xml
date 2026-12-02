@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Converted from CommonIcons.AirPodsWirelessCase (android/rewrite, presentation/icons/common/airpods) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="51dp"
+    android:height="62.094dp"
+    android:viewportWidth="51"
+    android:viewportHeight="62.094">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.85"
+        android:pathData="M25.4 33.63a3.1 3.1 0 0 0 3.04 -2.97a3.03 3.03 0 0 0 -6.07 0a3 3 0 0 0 3.04 2.97m-9.65 28.43h19.31c10.63 0 15.75 -5.12 15.75 -15.75V15.75C50.81 5.13 45.7 0 35.06 0H15.75C5.13 0 0 5.13 0 15.75v30.56c0 10.63 5.13 15.75 15.75 15.75m0 -5.03c-7.47 0 -10.72 -3.25 -10.72 -10.72V15.75c0 -7.47 3.25 -10.72 10.72 -10.72h19.31c7.47 0 10.72 3.25 10.72 10.72v30.56c0 7.47 -3.25 10.72 -10.72 10.72ZM2.53 20.81h45.75v-3.15H2.53Zm14.22 2.13h17.31a3.6 3.6 0 0 0 3.75 -3.72a3.6 3.6 0 0 0 -3.75 -3.72H16.75A3.66 3.66 0 0 0 13 19.22a3.66 3.66 0 0 0 3.75 3.72" />
+</vector>

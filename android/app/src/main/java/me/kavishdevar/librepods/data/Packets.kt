@@ -172,17 +172,40 @@ class AirPodsNotifications {
             return data.joinToString("") { "%02x".format(it) }.startsWith("040004000400")
         }
 
+        /**
+         * Last level reported for each component. The AirPods report a component as
+         * DISCONNECTED with level 0 when they don't know its level, e.g. the case while the buds
+         * are out of it and the case is closed or away; BLE advertisements use 0xF (null) for it.
+         * In that case the last known level is kept, still marked as DISCONNECTED, so the UI can
+         * show it as stale instead of 0%.
+         */
+        private val lastKnownLevels = mutableMapOf<Int, Int>()
+
+        private fun withLastKnownLevel(battery: Battery): Battery {
+            if (battery.status == BatteryStatus.DISCONNECTED) {
+                return Battery(battery.component, lastKnownLevels[battery.component] ?: 0, BatteryStatus.DISCONNECTED)
+            }
+            if (battery.level > 0) lastKnownLevels[battery.component] = battery.level
+            return battery
+        }
+
+        private fun directBattery(component: Int, level: Int?, charging: Boolean): Battery =
+            withLastKnownLevel(
+                if (level == null) Battery(component, 0, BatteryStatus.DISCONNECTED)
+                else Battery(component, level, if (charging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+            )
+
         fun setBatteryDirect(
-            leftLevel: Int,
+            leftLevel: Int?,
             leftCharging: Boolean,
-            rightLevel: Int,
+            rightLevel: Int?,
             rightCharging: Boolean,
-            caseLevel: Int,
+            caseLevel: Int?,
             caseCharging: Boolean
         ) {
-            first = Battery(BatteryComponent.LEFT, leftLevel, if (leftCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
-            second = Battery(BatteryComponent.RIGHT, rightLevel, if (rightCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
-            case = Battery(BatteryComponent.CASE, caseLevel, if (caseCharging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
+            first = directBattery(BatteryComponent.LEFT, leftLevel, leftCharging)
+            second = directBattery(BatteryComponent.RIGHT, rightLevel, rightCharging)
+            case = directBattery(BatteryComponent.CASE, caseLevel, caseCharging)
         }
 
         fun setBattery(data: ByteArray) {
@@ -205,15 +228,15 @@ class AirPodsNotifications {
 //                Battery(data[17].toInt(), data[19].toInt(), data[20].toInt())
 //            }
 //            sometimes it shows battery as -1%, just skip all that and set it normally
-            first = Battery(
+            first = withLastKnownLevel(Battery(
                 data[7].toInt(), data[9].toInt(), data[10].toInt()
-            )
-            second = Battery(
+            ))
+            second = withLastKnownLevel(Battery(
                 data[12].toInt(), data[14].toInt(), data[15].toInt()
-            )
-            case = Battery(
+            ))
+            case = withLastKnownLevel(Battery(
                 data[17].toInt(), data[19].toInt(), data[20].toInt()
-            )
+            ))
         }
 
         fun getBattery(): List<Battery> {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Converted from CommonIcons.AirPods4Left (android/rewrite, presentation/icons/common/airpods) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="33.094dp"
+    android:height="55.281dp"
+    android:viewportWidth="33.094"
+    android:viewportHeight="55.281">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.85"
+        android:pathData="M20.22 31.53c8.31 0 12.69 -7.44 12.69 -14.75c0 -7.75 -11.47 -16.47 -19.75 -16.47C6.75 0.31 0 6.28 0 14.47c0 8.4 10.9 17.06 20.22 17.06m5.28 -5.44c-1.34 0.72 -1.81 -0.37 -1.81 -1.59c0 -3.1 2.25 -9.6 4.53 -9.6c0.72 0 1.12 0.72 1.12 1.91c0.07 3.25 -1.78 8.19 -3.84 9.28m-7.44 -8.65a3.03 3.03 0 0 1 -4.25 0.68l-1.75 -1.25a2.87 2.87 0 0 1 -0.62 -4.18a2.93 2.93 0 0 1 4.15 -0.72l1.75 1.25a3 3 0 0 1 0.72 4.22m-0.25 16.9c-4 -0.5 -8.06 -2.18 -11.53 -4.65v20.75c0 4.06 1.72 4.84 5.72 4.84c4.06 0 5.81 -0.78 5.81 -4.84Z" />
+</vector>

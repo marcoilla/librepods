@@ -26,6 +26,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.util.SizeF
 import android.widget.RemoteViews
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.bluetooth.AACPManager
@@ -33,48 +34,65 @@ import me.kavishdevar.librepods.services.ServiceManager
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 class NoiseControlWidget : AppWidgetProvider() {
+    companion object {
+        /**
+         * Builds the widget views for both sizes: the regular layout when the widget is large
+         * enough for it, the compact one otherwise (e.g. one row on the Samsung launcher), so the
+         * content isn't cut. [configure] applies the current state to each layout.
+         */
+        fun buildViews(
+            context: Context,
+            configure: (views: RemoteViews, compact: Boolean) -> Unit = { _, _ -> }
+        ): RemoteViews {
+            fun build(layoutId: Int, compact: Boolean) =
+                RemoteViews(context.packageName, layoutId).also {
+                    setClickIntents(context, it)
+                    configure(it, compact)
+                }
+            return RemoteViews(
+                mapOf(
+                    SizeF(180f, 40f) to build(R.layout.listening_mode_widget_compact, compact = true),
+                    SizeF(320f, 125f) to build(R.layout.listening_mode_widget, compact = false)
+                )
+            )
+        }
+
+        private fun setClickIntents(context: Context, views: RemoteViews) {
+            listOf(
+                R.id.widget_off_button to 1,
+                R.id.widget_transparency_button to 3,
+                R.id.widget_adaptive_button to 4,
+                R.id.widget_anc_button to 2
+            ).forEachIndexed { index, (viewId, mode) ->
+                val intent = Intent(context, NoiseControlWidget::class.java).apply {
+                    action = "ACTION_SET_ANC_MODE"
+                    putExtra("ANC_MODE", mode)
+                }
+                views.setOnClickPendingIntent(
+                    viewId,
+                    PendingIntent.getBroadcast(
+                        context,
+                        index,
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        val views = RemoteViews(context.packageName, R.layout.listening_mode_widget)
-
-        val offIntent = Intent(context, NoiseControlWidget::class.java).apply {
-            action = "ACTION_SET_ANC_MODE"
-            putExtra("ANC_MODE", 1)
+        val service = ServiceManager.getService()
+        if (service != null) {
+            // the service applies the current listening mode as well
+            service.updateNoiseControlWidget()
+        } else {
+            appWidgetManager.updateAppWidget(appWidgetIds, buildViews(context))
         }
-        val transparencyIntent = Intent(context, NoiseControlWidget::class.java).apply {
-            action = "ACTION_SET_ANC_MODE"
-            putExtra("ANC_MODE", 3)
-        }
-        val adaptiveIntent = Intent(context, NoiseControlWidget::class.java).apply {
-            action = "ACTION_SET_ANC_MODE"
-            putExtra("ANC_MODE", 4)
-        }
-        val ancIntent = Intent(context, NoiseControlWidget::class.java).apply {
-            action = "ACTION_SET_ANC_MODE"
-            putExtra("ANC_MODE", 2)
-        }
-
-        views.setOnClickPendingIntent(
-            R.id.widget_off_button,
-            PendingIntent.getBroadcast(context, 0, offIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_transparency_button,
-            PendingIntent.getBroadcast(context, 1, transparencyIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_adaptive_button,
-            PendingIntent.getBroadcast(context, 2, adaptiveIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_anc_button,
-            PendingIntent.getBroadcast(context, 3, ancIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        )
-        ServiceManager.getService()?.updateNoiseControlWidget()
-        appWidgetManager.updateAppWidget(appWidgetIds, views)
     }
 
     override fun onReceive(context: Context, intent: Intent) {

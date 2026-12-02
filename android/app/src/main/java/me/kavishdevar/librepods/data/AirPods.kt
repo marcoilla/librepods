@@ -30,7 +30,15 @@ open class AirPodsBase(
     val leftBudsRes: Int,
     val rightBudsRes: Int,
     val caseRes: Int,
-    val capabilities: Set<Capability>
+    val capabilities: Set<Capability>,
+    /**
+     * Monochrome icons (converted from the android/rewrite icon set) used in the battery widget
+     * and in the notification: left bud, right bud, case and both buds.
+     */
+    val leftIconRes: Int = R.drawable.ic_airpods_pro_1_left,
+    val rightIconRes: Int = R.drawable.ic_airpods_pro_1_right,
+    val caseIconRes: Int = R.drawable.ic_airpods_pro_1_case_fill,
+    val budsIconRes: Int = R.drawable.ic_airpods_pro_1,
 )
 enum class Capability {
     LISTENING_MODE,
@@ -54,7 +62,11 @@ class AirPods: AirPodsBase(
     leftBudsRes = R.drawable.airpods_1_left,
     rightBudsRes = R.drawable.airpods_1_right,
     caseRes = R.drawable.airpods_1_case,
-    capabilities = emptySet()
+    capabilities = emptySet(),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_case_fill,
+    budsIconRes = R.drawable.ic_airpods
 )
 
 class AirPods2: AirPodsBase(
@@ -64,7 +76,11 @@ class AirPods2: AirPodsBase(
     leftBudsRes = R.drawable.airpods_2_left,
     rightBudsRes = R.drawable.airpods_2_right,
     caseRes = R.drawable.airpods_2_case,
-    capabilities = emptySet()
+    capabilities = emptySet(),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_wireless_case_fill,
+    budsIconRes = R.drawable.ic_airpods
 )
 
 class AirPods3: AirPodsBase(
@@ -76,7 +92,11 @@ class AirPods3: AirPodsBase(
     caseRes = R.drawable.airpods_3_case,
     capabilities = setOf(
         Capability.HEAD_GESTURES
-    )
+    ),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_3_case_fill,
+    budsIconRes = R.drawable.ic_airpods_3
 )
 
 class AirPods4: AirPodsBase(
@@ -90,7 +110,11 @@ class AirPods4: AirPodsBase(
         Capability.HEAD_GESTURES,
         Capability.SLEEP_DETECTION,
         Capability.ADAPTIVE_VOLUME
-    )
+    ),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_4_case_fill,
+    budsIconRes = R.drawable.ic_airpods_4
 )
 
 class AirPods4ANC: AirPodsBase(
@@ -108,7 +132,11 @@ class AirPods4ANC: AirPodsBase(
         Capability.SLEEP_DETECTION,
         Capability.ADAPTIVE_VOLUME,
         Capability.STEM_CONFIG
-    )
+    ),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_4_case_fill,
+    budsIconRes = R.drawable.ic_airpods_4
 )
 
 class AirPods5: AirPodsBase(
@@ -126,7 +154,11 @@ class AirPods5: AirPodsBase(
         Capability.SLEEP_DETECTION,
         Capability.ADAPTIVE_VOLUME,
         Capability.STEM_CONFIG
-    )
+    ),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_4_case_fill,
+    budsIconRes = R.drawable.ic_airpods_4
 )
 
 class AirPods5WCC: AirPodsBase(
@@ -145,7 +177,11 @@ class AirPods5WCC: AirPodsBase(
         Capability.ADAPTIVE_VOLUME,
         Capability.STEM_CONFIG,
         Capability.SWIPE_FOR_VOLUME
-    )
+    ),
+    leftIconRes = R.drawable.ic_airpods_4_left,
+    rightIconRes = R.drawable.ic_airpods_4_right,
+    caseIconRes = R.drawable.ic_airpods_4_case_fill,
+    budsIconRes = R.drawable.ic_airpods_4
 )
 
 class AirPodsPro1: AirPodsBase(
@@ -226,7 +262,11 @@ class AirPodsPro3: AirPodsBase(
         Capability.ADAPTIVE_VOLUME,
         Capability.SWIPE_FOR_VOLUME,
         Capability.HRM
-    )
+    ),
+    leftIconRes = R.drawable.ic_airpods_pro_3_left,
+    rightIconRes = R.drawable.ic_airpods_pro_3_right,
+    caseIconRes = R.drawable.ic_airpods_pro_3_case_fill,
+    budsIconRes = R.drawable.ic_airpods_pro_3
 )
 
 data class AirPodsInstance(

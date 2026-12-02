@@ -1,15 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4dp corners: the outer corners of the first and last button are given by the rounded
+     clip of their container (see listening_mode_widget.xml), concentric with the widget -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="#3D3B40" />
-            <corners android:topLeftRadius="24dp" android:topRightRadius="4dp" android:bottomLeftRadius="24dp" android:bottomRightRadius="4dp" />
+            <corners android:radius="4dp" />
             <padding android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#49474E" />
-            <corners android:topLeftRadius="24dp" android:topRightRadius="4dp" android:bottomLeftRadius="24dp" android:bottomRightRadius="4dp" />
+            <corners android:radius="4dp" />
             <padding android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp" />
         </shape>
     </item>

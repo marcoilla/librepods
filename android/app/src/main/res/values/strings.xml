@@ -289,4 +289,6 @@
     <string name="eq_low">Low</string>
     <string name="eq_mid">Mid</string>
     <string name="eq_high">High</string>
+    <string name="use_system_colors">Use system colors</string>
+    <string name="use_system_colors_description">Use the color palette of your wallpaper (Android theme) in the app and in the widgets.</string>
 </resources>

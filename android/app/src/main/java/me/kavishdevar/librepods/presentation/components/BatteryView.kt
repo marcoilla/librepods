@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
@@ -104,21 +105,25 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSingleDisplay) {
-                        BatteryIndicator(
-                            leftLevel.coerceAtMost(rightLevel),
-                            left?.status ?: BatteryStatus.NOT_CHARGING
-                        )
+                        Box(modifier = Modifier.alpha(stalenessAlpha(left?.status))) {
+                            BatteryIndicator(
+                                leftLevel.coerceAtMost(rightLevel),
+                                left?.status ?: BatteryStatus.NOT_CHARGING
+                            )
+                        }
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
                             if (leftLevel > 0 || left?.status != BatteryStatus.DISCONNECTED) {
-                                BatteryIndicator(
-                                    leftLevel,
-                                    left?.status ?: BatteryStatus.NOT_CHARGING,
-                                    "\uDBC6\uDCE5"
-                                )
+                                Box(modifier = Modifier.alpha(stalenessAlpha(left?.status))) {
+                                    BatteryIndicator(
+                                        leftLevel,
+                                        left?.status ?: BatteryStatus.NOT_CHARGING,
+                                        "\uDBC6\uDCE5"
+                                    )
+                                }
                             }
 
                             if (leftLevel > 0 && rightLevel > 0) {
@@ -126,11 +131,13 @@ fun BatteryView(
                             }
 
                             if (rightLevel > 0 || right?.status != BatteryStatus.DISCONNECTED) {
-                                BatteryIndicator(
-                                    rightLevel,
-                                    right?.status ?: BatteryStatus.NOT_CHARGING,
-                                    "\uDBC6\uDCE8"
-                                )
+                                Box(modifier = Modifier.alpha(stalenessAlpha(right?.status))) {
+                                    BatteryIndicator(
+                                        rightLevel,
+                                        right?.status ?: BatteryStatus.NOT_CHARGING,
+                                        "\uDBC6\uDCE8"
+                                    )
+                                }
                             }
                         }
                     }
@@ -162,17 +169,24 @@ fun BatteryView(
                     contentAlignment = Alignment.Center
                 ) {
                     if (caseLevel > 0 || case?.status != BatteryStatus.DISCONNECTED) {
-                        BatteryIndicator(
-                            caseLevel,
-                            case?.status ?: BatteryStatus.NOT_CHARGING,
-                            prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else ""
-                        )
+                        Box(modifier = Modifier.alpha(stalenessAlpha(case?.status))) {
+                            BatteryIndicator(
+                                caseLevel,
+                                case?.status ?: BatteryStatus.NOT_CHARGING,
+                                prefix = if (!isSingleDisplay) "\uDBC3\uDE6C" else ""
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
+
+/**
+ * A DISCONNECTED component carries its last known level (see BatteryNotification): show it dimmed.
+ */
+private fun stalenessAlpha(status: Int?): Float = if (status == BatteryStatus.DISCONNECTED) 0.45f else 1f
 
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
