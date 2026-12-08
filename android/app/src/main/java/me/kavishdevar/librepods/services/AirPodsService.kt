@@ -93,6 +93,7 @@ import me.kavishdevar.librepods.bluetooth.createBluetoothSocket
 import me.kavishdevar.librepods.data.AirPods5
 import me.kavishdevar.librepods.data.AirPods5WCC
 import me.kavishdevar.librepods.data.AirPodsInstance
+import me.kavishdevar.librepods.data.AirPodsBase
 import me.kavishdevar.librepods.data.AirPodsModels
 import me.kavishdevar.librepods.data.AirPodsNotifications
 import me.kavishdevar.librepods.data.Battery
@@ -813,6 +814,16 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
         CoroutineScope(Dispatchers.IO).launch {
             bleManager.startScanning()
+        }
+
+        // after an app update or a restart the launcher shows the widgets' initial layout (default
+        // AirPods Pro icons, placeholder labels) until they are updated: do it now, with the saved
+        // model, instead of waiting for the next battery report
+        try {
+            updateBatteryWidget()
+            updateNoiseControlWidget()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to refresh the widgets on start: ${e.message}")
         }
     }
 
@@ -1938,7 +1949,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         val componentName = ComponentName(this, BatteryWidget::class.java)
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
 
-        val model = airpodsInstance?.model
+        val model = knownModel()
         val remoteViews = BatteryWidget.buildViews(this) { it, compact ->
             val ringSize = if (compact) BatteryWidget.COMPACT_RING_SIZE_DP else BatteryWidget.RING_SIZE_DP
             val ringStroke = if (compact) BatteryWidget.COMPACT_RING_STROKE_DP else BatteryWidget.RING_STROKE_DP
@@ -2025,7 +2036,16 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
      * Status bar icon: both buds of the connected model (e.g. AirPods 4/5 without ear tips),
      * or the generic AirPods icon while the model is unknown.
      */
-    private fun notificationIconRes(): Int = airpodsInstance?.model?.budsIconRes ?: R.drawable.airpods
+    private fun notificationIconRes(): Int = knownModel()?.budsIconRes ?: R.drawable.airpods
+
+    /**
+     * Model of the AirPods: the connected one or, until it's known again (airpodsInstance is null
+     * after every service restart until the AACP socket connects), the one saved from the last
+     * connection. Without this the widget showed the default AirPods Pro icons in the meantime.
+     */
+    private fun knownModel(): AirPodsBase? =
+        airpodsInstance?.model
+            ?: if (::config.isInitialized) AirPodsModels.getModelByModelNumber(config.airpodsModelNumber) else null
 
     fun updateNoiseControlWidget() {
         val appWidgetManager = AppWidgetManager.getInstance(this)
@@ -3224,7 +3244,7 @@ class AirPodsService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     }
 
     private fun usesCmaHeadTracking(): Boolean {
-        val model = airpodsInstance?.model
+        val model = knownModel()
         return model is AirPods5 || model is AirPods5WCC
     }
 
