@@ -182,7 +182,8 @@ class AirPodsNotifications {
         private val lastKnownLevels = mutableMapOf<Int, Int>()
 
         private fun withLastKnownLevel(battery: Battery): Battery {
-            if (battery.status == BatteryStatus.DISCONNECTED) {
+            // a level outside 0..100 (e.g. 127 = unknown) is never a real reading
+            if (battery.status == BatteryStatus.DISCONNECTED || battery.level !in 0..100) {
                 return Battery(battery.component, lastKnownLevels[battery.component] ?: 0, BatteryStatus.DISCONNECTED)
             }
             if (battery.level > 0) lastKnownLevels[battery.component] = battery.level

@@ -243,9 +243,15 @@ class BLEManager(private val context: Context) {
         }
     }
 
-    private fun formatBattery(byteVal: Int): Pair<Boolean, Int> {
-        val charging = (byteVal and 0x80) != 0
+    /**
+     * Battery byte of the encrypted advertisement: bit 7 = charging, bits 0-6 = level.
+     * 0xFF (level 0x7F = 127) means the level is unknown, e.g. for a bud in the closed case or
+     * not reachable: it used to be shown as "127%, charging". Any level above 100 is unknown.
+     */
+    private fun formatBattery(byteVal: Int): Pair<Boolean, Int?> {
         val level = byteVal and 0x7F
+        if (level > 100) return Pair(false, null)
+        val charging = (byteVal and 0x80) != 0
         return Pair(charging, level)
     }
 
@@ -358,10 +364,9 @@ class BLEManager(private val context: Context) {
         val (isLeftCharging, leftBattery) = formatBattery(decrypted[leftByteIndex].toInt() and 0xFF)
         val (isRightCharging, rightBattery) = formatBattery(decrypted[rightByteIndex].toInt() and 0xFF)
 
-        val rawCaseBatteryByte = decrypted[3].toInt() and 0xFF
-        val (isCaseCharging, rawCaseBattery) = formatBattery(rawCaseBatteryByte)
+        val (isCaseCharging, rawCaseBattery) = formatBattery(decrypted[3].toInt() and 0xFF)
 
-        val caseBattery = if (rawCaseBatteryByte == 0xFF || (isCaseCharging && rawCaseBattery == 127)) {
+        val caseBattery = if (rawCaseBattery == null) {
             lastValidCaseBatteryMap[address]
         } else {
             lastValidCaseBatteryMap[address] = rawCaseBattery
