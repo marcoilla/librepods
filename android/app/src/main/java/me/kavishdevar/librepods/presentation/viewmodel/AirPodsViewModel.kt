@@ -268,6 +268,9 @@ class AirPodsViewModel(
     }
 
     override fun onCleared() {
+        // init() runs only once the service is bound: if the activity is destroyed before that,
+        // there is nothing to clean up (it used to crash with an uninitialized lateinit)
+        if (!::service.isInitialized) return
         listeners.forEach { (id, listener) ->
             controlRepo.remove(id, listener)
         }
